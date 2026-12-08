@@ -1,0 +1,40 @@
+# Maintainer: Scramble Tools <https://github.com/scrambletools>
+
+pkgname=triib-bin
+_name=triib
+pkgver=1.5.7
+pkgrel=1
+pkgdesc='Discover, connect and set up AVB and Milan devices'
+arch=('x86_64' 'aarch64')
+url='https://triib.run'
+license=('MIT OR Apache-2.0' 'OFL-1.1')
+# triib loads libxkbcommon, Vulkan and Wayland at run time. Its raw
+# sockets come from avb-endpointd's avb-netraw, its own entities run in
+# avb-endpointd, and gptpd keeps their time: each a package of its own,
+# which plaa uses too.
+depends=('alsa-lib' 'avb-endpointd>=0.4.1' 'avb-endpointd<0.6' 'glibc' 'gptpd>=0.2.1'
+         'hicolor-icon-theme' 'libgcc' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
+provides=("$_name")
+conflicts=("$_name")
+# The release binaries are already stripped; ship them as released.
+options=('!debug' '!strip')
+_release="https://github.com/scrambletoolsllc/triib/releases/download/v$pkgver"
+source_x86_64=("$_release/$_name-$pkgver-x86_64-linux.tar.gz")
+source_aarch64=("$_release/$_name-$pkgver-aarch64-linux.tar.gz")
+noextract=("$_name-$pkgver-x86_64-linux.tar.gz" "$_name-$pkgver-aarch64-linux.tar.gz")
+sha256sums_x86_64=('bd14c83da9c4ef6c221ab28c9f19119567cbbaaee590891407f9abb78f0b16ba')
+sha256sums_aarch64=('ac74f8555d27fb7cc9878f52c7dad1da68796d0ce17a2ae1baea4ec8acfbba65')
+
+package() {
+  # The release tarball is a /usr tree that carries avb-endpointd and
+  # gptpd as well; take triib's own files: the app and triib-cli, the
+  # check its packages run as they install, the desktop entry, icons and
+  # AppStream metadata, its README and licenses, and the model and logo
+  # avb-endpointd shows triib's entities with.
+  bsdtar --no-same-owner -xf "$_name-$pkgver-$CARCH-linux.tar.gz" -C "$pkgdir" \
+    usr/bin/triib usr/bin/triib-cli usr/lib/triib \
+    usr/share/applications usr/share/icons usr/share/metainfo \
+    usr/share/doc/triib usr/share/licenses/triib \
+    usr/share/avb-endpointd/models/triib.toml usr/share/avb-endpointd/models/triib.png
+  mv "$pkgdir/usr/share/licenses/$_name" "$pkgdir/usr/share/licenses/$pkgname"
+}
